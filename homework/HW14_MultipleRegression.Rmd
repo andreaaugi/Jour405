@@ -1,6 +1,6 @@
 ---
 title: "Multiple Regression Analysis: Maryland Voter Turnout"
-name: "YOUR NAME HERE"
+name: "Andrea Augi"
 ---
 
 # Introduction
@@ -26,7 +26,9 @@ head(md_turnout)
 
 Before building our model, let's explore the data to understand the variables and their relationships. Examine the correlation matrix to see how the independent variables relate to each other and to the dependent variable (voter turnout). Which variables seem to be correlated? Are there any that are not correlated at all? Also look at the multiple scatterplots. Which variables seem to have a linear relationship with the dependent variable? Which do not?
 
-ANSWER HERE
+
+ANSWER HERE: After looking through the data it looks like median age, income and white residents percentage look to have a positive correlation with voter turnout. But unemployment and population look to have a negative correlation with voter turnout. I also think that income and education seem to be positively correlated with each other. And education appears to have a weak relationship with voter turnout. Unemployment and percentage of white residents seem to have the strongest linear relationships with voter turnout and education shows little to no clear linear pattern to me.
+
 
 ```{r}
 # Summary statistics
@@ -87,7 +89,9 @@ The coefficients tell us the estimated effect of each independent variable on th
 
 Examine the output of the model, checking the coefficients, residuals, and overall model fit. How well does this multiple variable model predict turnout? Do any of the variables seem to be insignificant? Is this a useful model, based on what you've seen? Why?
 
-ANSWER HERE
+
+ANSWER HERE: I think the model seems useful because there are several variables that have a relationship with voter turnout. I found that unemployment and percentage of white residents have the strongest correlations but education has the weakest. I do think the the correlations alone does not show which variables are statistically significant. I think the model summary is needed to determine how accurately the model predicts voter turnout and how useful it is overall.
+
 
 ```{r}
 # Build initial model with all predictors
@@ -101,19 +105,21 @@ summary(initial_model)
 
 Create three alternative models by adding or removing variables to see if we can improve the model's performance. Turnout will always be the dependent variable, but you should alter the independent variables by removing or adding some. Then compare the models using adjusted R-squared values. Are any of the models significantly better than the others?
 
-ANSWER HERE
+
+ANSWER HERE: I would say that the full model performs the best because it has an adjusted R-squared of 0.80. I think Model 4 is the second best at about 0.63 and model 3 would be after that at 0.61 and Model 2 last at 0.53. I found that removing different variables decreased the model's performance. But models 3 and 4 perform very similar. The full model has a better fit and is the most useful for predicting voter turnout based on these results.
+
 
 ```{r}
 # Model 2
-model2 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model2 <- lm(turnout ~ pct_unemployed, data = md_turnout)
 summary(model2)
 
 # Model 3
-model3 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model3 <- lm(turnout ~ pct_unemployed + pct_white, data = md_turnout)
 summary(model3)
 
 # Model 4
-model4 <- lm(turnout ~ REPLACE ME, data = md_turnout)
+model4 <- lm(turnout ~ pct_unemployed + pct_white + median_age, data = md_turnout)
 summary(model4)
 
 # Compare models
@@ -141,4 +147,6 @@ ggplot(model_comparison, aes(x = reorder(Model, Adjusted_R_squared), y = Adjuste
 
 Without using the words "multiple regression model", describe how you could use this analysis to cover an election or voter participation story.
 
-ANSWER HERE
+
+ANSWER HERE: I think I could use this analysis to explore why some Maryland counties have higher voter turnout than others. I could look at how different factors like income, age and race are related to voter turnout. I could also find counties with higher or lower voter turnout that is expected from them and maybe talk to resident and other officials from there to better understand the possible reasons for these differences. 
+
