@@ -4,33 +4,107 @@ output: html_notebook
 Name: "Andrea Augi"
 ---
 
-Try to apply some of the code that we've used to your data to actually run some of those tests. See how far you get. When you run into errors - and that's absolutely the goal here - try to figure out what the error messages mean, through searching the web. If you use AI for this, you must create a share link and include the link in your notebook.
 
-For any results that you're able to generate, tell me what you think they say in the notebook. Again, the more detail, the higher your grade.
+## Intro
 
-## Load the tidyverse
+
+For my final project, I decided to focus on non-motorist crashes in College Park, Maryland, particularly in the community surrounding the University of Maryland. I wanted to look at whether these crashes are more common during the school year, when more students are on campus, compared to the summer months, when fewer students are around.
+
+I think this is an interesting topic because there are always students walking, biking, using scooters and crossing busy roads around campus. I have also noticed that certain areas around campus seem much busier during the school year. I wanted to see if the data actually supports the idea that more crashes happen when students are on campus.
+
+My hypothesis is that non-motorist crashes in College Park are more common during the academic school year, from September through May, than during the summer months of June, July and August. I also want to see whether there are certain months when crashes happen more frequently than others. My original proposal also asked about locations near busy roads, but I mainly focused on monthly patterns across College Park rather than testing differences between individual intersections or locations.
+
+Although my original proposal focused on pedestrian crashes, I decided to describe them as non-motorist crashes throughout my analysis because the dataset does not specifically separate pedestrians from other non-motorists.
+
+
+## Load the necessary packages
+
+
+I am starting by loading the packages we used in class so I can organize the data, calculate statistics and create visualizations. I am also loading knitr so I can display my results in tables.
+
 
 ```{r}
 library(tidyverse)
 library(knitr)
 ```
 
+
+These packages provide the functions I need for my analysis. If either package fails to load, I will need to install it before continuing.
+
+
 ## Loading the Data
 
+
+Now I am using the updated crash dataset provided by my professor. I am also filtering out October 2026 because the data for that month is incomplete. I do not want the incomplete data to affect my results.
+
+
 ```{r load-data}
-crashes_data <- read_csv("https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_geocoded.csv")
+crashes_data <- read_csv("https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_geocoded.csv") |> filter(month != "2026-10") 
 glimpse(crashes_data)
 ```
 
+
+After looking at the dataset I can see that it contains information about where crashes occurred, what types of crashes occurred and how serious they were. What stood out to me was that the updated dataset includes a city column, which will make it easier for me to narrow down my data to College Park. I also wanted to make sure that I removed October 2026 because including incomplete data could affect my results and make it appear that crashes were decreasing when that might not actually be what is happening at all.
+
+
+## Clean and filter the data
+
+
+I am now using the filter() function to narrow down my data to only include non-motorist crashes in College Park. I wanted to do this because my original dataset includes all types of crashes throughout Prince George's County, which would not accurately answer my question.
+
+
+```{r}
+cp_nm <- crashes_data |>
+  filter(city == "College Park", `Non-Motorist Crash` == "Yes")
+```
+
+
+After filtering the data, I now have a dataset that focuses specifically on non-motorist crashes in College Park. This will allow me to investigate my original hypothesis about whether crashes are more common during the school year compared to the summer. One thing I still need to be careful about is that non-motorist crashes do not necessarily only include pedestrians. They may also include bicyclists and other non-motorists.
+
+
 ## Calculating Total Number of Crashes Per Month
+
+
+I thought it would be good to keep my original countywide calculations because they give me a basis for comparison before focusing directly on College Park.
+
 
 ```{r}
 monthly_crashes <- crashes_data |>
   group_by(month) |>
   summarize(total_crashes = n())
+monthly_crashes
 ```
 
-## Calculating Mean, Median and Standard Deviation
+
+After putting the data by month I can see that there are 33 months of crash data. What stood out to me was that October 2024 had 1,838 crashes but February 2024 had only 1,444 crashes. I also thought it was interesting that the number of crashes in June 2024 was slightly higher than in September 2024 which was not what I originally expected. But these results include all types of crashes throughout Prince George's County, so I cannot draw any conclusions about my original hypothesis yet. I want to use these results as a basis for comparison before looking specifically at non-motorist crashes in College Park.
+
+
+## Calculating monthly non-motorist crash totals for College Park
+
+
+My professor pointed out that May 2024 has no rows in the filtered data. I am adding months with zero crashes so they are not left out of my averages. I am also categorizing June through August as summer and the remaining months as the school year.
+
+
+```{r}
+all_months <- format(seq(as.Date("2024-01-01"), as.Date("2026-09-01"), by = "month"), "%Y-%m")
+monthly_cp <- cp_nm |>
+  count(month, name = "crashes") |>
+  complete(month = all_months, fill = list(crashes = 0)) |>
+  filter(month %in% all_months) |>
+  mutate(mo = as.integer(substr(month, 6, 7)),
+         period = if_else(mo %in% 6:8, "Summer", "School year"))
+monthly_cp
+```
+
+
+After running this data, I now have 33 months of data showing the number of non-motorist crashes in College Park. What immediately stood out to me was that May 2024 had zero recorded crashes and October 2024 had five. I also thought it was interesting that June, July and August 2024 each had fewer crashes than October. This could possibly support my original hypothesis that crashes are more common during the school year. But September had the same number of crashes as July and August, which was not what I originally expected. I do not want to draw any conclusions based on just a few months of data. My next step is to calculate descriptive statistics and compare the average number of monthly crashes during the school year and summer to see if there is a noticeable difference.
+
+
+## Analysis Descriptive Statistics Prince George's County
+
+
+I am keeping my original code to calculate the mean, median and standard deviation of monthly crashes across Prince George's County. I wanted to understand what a typical month looks like before looking at College Park.
+
 
 ```{r}
 monthly_crashes |>
@@ -40,205 +114,171 @@ monthly_crashes |>
     sd_crashes = sd(total_crashes))
 ```
 
-What do you think the results say in the notebook?
+
+The results show that there are about 1,557 crashes per month with a median of 1,568. What stood out to me was how close the mean and median are to each other. The standard deviation is about 155 crashes and this shows that the number of crashes varies from month to month. I wanted to look at these statistics to better understand what a typical month looks like. I am interested in seeing which months have unusually high or low numbers of crashes and whether those changes could be related to the school year or summer months. But I think I would need to look specifically at pedestrian crashes in College Park before drawing any conclusions about my ideas.
 
 
-ANSWER HERE: The results show that there are about 1,557 crashes per month with a median of 1,568. What stood out to me was how close the mean and median are to each other. The standard deviation is about 155 crashes and this shows that the number of crashes varies from month to month. I wanted to look at these statistics to better understand what a typical month looks like. I am interested in seeing which months have unusually high or low numbers of crashes and whether those changes could be related to the school year or summer months. But I think I would need to look specifically at pedestrian crashes in College Park before drawing any conclusions about my ideas.
+## Analysis Descriptive Statistics College Park
 
 
-## Calculating t-test
+I am now using the same test for non-motorist crashes in College Park because these are the crashes that relate to my hypothesis.
 
-**Hypotheses:**
+
+```{r}
+monthly_cp |>
+  summarize(
+    mean_crashes = mean(crashes),
+    median_crashes = median(crashes),
+    sd_crashes = sd(crashes))
+```
+
+
+After looking over the data there were about 3.55 non-motorist crashes per month in College Park and a median of three crashes. What stood out to me was how close the mean and median were to each other. The standard deviation was about 2.17 crashes which shows me that the number of crashes varies from month to month. I thought this was interesting because even a difference of one or two crashes could be noticeable when the monthly average is already so low. But I want to be careful not to assume that a large percentage increase necessarily means there was a major change in pedestrian safety. These results give me a better understanding of what a typical month looks like in College Park.
+
+
+## Calculating Histograms
+
+
+For this I am going to use my original histogram code to see how the monthly totals are distributed. But I decided to change the bin width from 100 to 30 because College Park has much smaller counts than the entire county.
+
+
+```{r}
+monthly_crashes |> ggplot() + geom_histogram(aes(x = total_crashes), binwidth = 30)
+```
+
+
+I think the histogram shows that most months had between 1,500 and 1,700 crashes throughout Prince George's County. What stood out to me was that there were a few months with fewer than 1,350 crashes and one month with more than 1,800 crashes. I thought this was interesting because although most months were grouped pretty close together there was still some variation. I would be interested in finding out which months had noticeably higher or lower numbers of crashes and whether these differences could be related to seasonal changes or other factors. But this histogram does not tell me when these crashes occurred or whether they involved non-motorists. 
+
+
+I am now adding a red dashed line to represent the mean.
+
+
+```{r}
+monthly_crashes |> ggplot() + 
+  geom_histogram(aes(x = total_crashes), binwidth = 30) +
+  geom_vline(aes(xintercept = mean(total_crashes)), color = "red", linetype = "dashed", size = 1)
+```
+
+
+After I added the red dashed line to the histogram I can see that the average number of monthly crashes in Prince George's County is around I would say 1,570. What stood out to me was that many of the months were grouped close to the average but there were also a few months that were noticeably above or below it. I thought it was interesting that two months had fewer than what looks like 1,350 crashes. I would want to investigate whether these lower numbers were related to seasonal changes or maybe other factors before assuming that crashes were becoming less common. 
+
+
+## Calculating Z-Scores
+
+
+I am now using z-score calculations to identify months with unusually high or low counts.
+
+   
+```{r}
+monthly_cp <- monthly_cp |>
+  mutate(
+    mean_crashes = mean(crashes),
+    sd_crashes = sd(crashes),
+    z_score = (crashes - mean_crashes) / sd_crashes)
+```
+    
+    
+I now have a z-score for each month that tells me how far the number of non-motorist crashes was from the monthly average. A positive z-score means that a month had an above-average number of crashes and a negative z-score means that a month had a below-average number of crashes. I wanted to calculate these because I was curious to see if any particular months stood out from the others.
+
+
+# Display the data with z-scores
+
+
+My professor suggested displaying all months rather than just the first 10. I am arranging them by the absolute value of the z-score so that both high and low values are included.
+
+
+```{r}
+monthly_cp |>
+  select(month, crashes, z_score) |>
+  arrange(desc(abs(z_score))) |>
+  kable(digits = 2)
+```
+  
+  
+What immediately stood out to me was that April 2026 had the highest number of non-motorist crashes with nine crashes and a z-score of 2.52. September and October 2025 also had pretty high numbers of crashes with eight crashes each and a z-score of 2.06. I thought this was interesting because all three of these months occurred during the school year which could potentially support my original hypothesis. But May 2024 had zero recorded crashes and the lowest z-score of -1.64, despite also being part of the school year even though it is the end. I was surprised by this and would want to investigate whether there were actually no crashes that month or maybe there was a reporting issue. None of the months had a z-score above 3 or below -3, meaning that none would be considered extreme outliers.
+  
+  
+## Monthly Crash Patterns
+
+
+I wanted to create a line graph because the histogram and z-scores do not show the order in which crashes occurred. I want to see whether patterns repeat from year to year.
+  
+  
+```{r}
+monthly_cp |>
+  ggplot(aes(x = month, y = crashes, group = 1)) +
+  geom_line() +
+  geom_point() +
+  labs(title = "Monthly Non-Motorist Crashes in College Park",
+       x = "Month", y = "Number of crashes")
+```
+
+
+What I noticed is that several of the highest points on the graph occurred during the school year. There was a noticeable increase in crashes in September and October 2025 when there were eight crashes each month. April 2026 had the highest number of crashes with nine total before decreasing to just about two crashes per month during the summer of 2026. I thought this was interesting because it supports what I originally expected to see. But this pattern was not consistent every year. I also want to be careful when interpreting the larger increases and decreases because the monthly crash counts are relatively small.
+
+
+## Calculating a Two-Sample T-Test
+
+
+I originally had trouble with this test because we had used a one-sample t-test in class. My professor suggested a two-sample t-test because I am comparing two groups of months.
 
 - **H₀ (Null):** The average number of monthly crashes during the school year is equal to or less than the average number of monthly crashes during the summer.
 - **H₁ (Alternative):** The average number of monthly crashes during the school year is greater than the average number of monthly crashes during the summer.
 
-This is my hypothesis. I was having trouble with this code becayse when we did it it was a one sample t-test. I think for this it would have to be a two-sample t-test but I am not entirely sure how I would do that. So right now I am skipping over this test and will come back to it when I am able to do the right code. 
-
-
-## Calculating z-scores
 
 ```{r}
-monthly_crashes <- monthly_crashes |>
-  mutate(
-    mean_crashes = mean(total_crashes),
-    sd_crashes = sd(total_crashes),
-    z_score = (total_crashes - mean_crashes) / sd_crashes)
+t.test(crashes ~ period, data = monthly_cp, alternative = "greater")
 ```
-    
-# Display the data with z-scores
+
+
+It looks like the average number of monthly non-motorist crashes during the school year was about 4.17 compared to 2.33 during the summer. What stood out to me was that there were almost twice as many crashes per month during the school year. The p-value was around 0.0015 which is below 0.05. This means that the difference between the two averages is statistically significant. Because of this I can reject my null hypothesis and the results support my original hypothesis that non-motorist crashes are more common during the school year than during the summer.
+
+
+## Calculating Correlation
+
+My professor said that correlation is not the best test for my main question. But I am keeping my original correlation calculation as an additional way to explore whether counts generally increased or decreased over time. 
+
 
 ```{r}
-monthly_crashes |>
-  select(month, total_crashes, z_score) |>
-  head(10) |>
-  kable(digits = 2)
-```
-  
-What do you think the results say in the notebook?
-
-
-ANSWER HERE: What stood out to me was that October 2024 had the highest number of crashes out of the months with 1,838 crashes and a z-score of 1.82. Also February had the lowest number of crashes with a z-score of -0.73. I thought it was interesting that July was slightly below average but September and October were above average. This could possibly suggest that crashes are more common during the school year but June also had an above-average number of crashes. None of the months I think had shown extremely unusual z-scores. I would want to look at more months and focus specifically on pedestrian crashes in College Park before drawing any conclusions about my thoughts.
-
-
-## Calculating correlation
-
-```{r}
-monthly_crashes <- monthly_crashes |>
+monthly_cp <- monthly_cp |>
+  arrange(month) |>
   mutate(month_number = row_number())
 ```
 
 ```{r}
-monthly_crashes |>
-  summarize(correlation = cor(month_number, total_crashes, method="pearson"))
-```
-
-What do you think the results say in the notebook?
-
-
-ANSWER HERE: I think the results show a negative correlation of about -0.43. This is telling me that the number of crashes has generally decreased over time. I thought this was interesting because I was unsure whether crashes were becoming more or less common. But I think that the correlation is not strong enough to suggest a consistent decrease every month. I would want to investigate whether the decrease is related other factors. This result does not directly answer my thoughts about whether pedestrian crashes in College Park are more common during the school year than during the summer.
-
-
-## Calculating Histograms 
-
-```{r}
-monthly_crashes |> ggplot() + geom_histogram(aes(x = total_crashes), binwidth = 100)
-```
-
-```{r}
-monthly_crashes |> ggplot() + 
-  geom_histogram(aes(x = total_crashes), binwidth = 100) +
-  geom_vline(aes(xintercept = mean(total_crashes)), color = "red", linetype = "dashed", size = 1)
-```
-
-What do you think the results say in the notebook?
-
-
-ANSWER HERE: The histogram shows that most months had between 1,450 and 1,650 crashes. Also the average looks like it is around 1,557 crashes. What stood out to me was that most months were grouped close to the average. But there was one month with only about 1,100 crashes which was much lower than the others. I would be interested in finding out which month this was and whether the lower number was due to different situations like seasonal changes or maybe missing data. I would also want to compare the summer months to the school year to see if there is a noticeable difference in the number of crashes.
-
-Are there any other tests you think I should run that could be good for my project?
-
-----------NOV_11-------------------------------------------------
-
-Given the kinds of tests that we've done in this class, give me an idea of what kinds of analyses you think are appropriate/useful for your project. This list could change, but err on the side of including something, even if you don't get to it later. To do this, you should look at previous assignments/activities and judge whether the data you have and the hypotheses you're testing are applicable to those tests or processes. If you're not sure, tell me that, too, but you should have some ideas. Again, the more detail, the higher your grade.
-
-
-### Possible Tests To Run
-
-
-One test I want to do is calculate the mean, median and standard deviation of monthly non-motorist crashes in College Park. You  suggested starting with these calculations, and I think they will be  helpful because my main question focuses on comparing averages. So I plan to calculate the average number of crashes per month during the school year and compare that to the average during the summer. I think using monthly averages instead of totals is important because the school year has nine months while the summer only has three. I also want to calculate the median to see what a typical month looks like and the standard deviation to understand how much the number of crashes changes from month to month.
-
-Another test I think could be useful is a t-test. We have used t-tests in class to compare averages and determine whether differences are statistically significant. I think I could compare the average monthly number of non-motorist crashes during the school year to the average during the summer. My null hypothesis would be that there is no difference between the two averages, and my alternative hypothesis would be that the average is higher during the school year. I am a little unsure whether a t-test is the best option because the number of crashes per month might be small. So I don’t really know if this would be good for my data
-
-I think maybe calculating z-scores could be interesting. Earlier in the semester we used z-scores to identify unusual values in accident data. I could use the same method to see whether certain months in College Park had unusually high or low numbers of non-motorist crashes. But I would need to be careful not to assume that an increase in crashes was caused by students returning without having more information to support that conclusion.
-
-Creating graphs might also be one of the  most useful parts of my project. In previous assignments we used ggplot to create histograms, bar charts, scatterplots and other visualizations. I could make a line graph showing the number of non-motorist crashes in College Park each month beginning in January 2024. This could possibly show if crashes increase or decrease during certain months and patterns.  I would also want to make other data visualizations but I am not sure what would work the best for my data so let me know what you think. I feel like a map could be cool to show where the crashes are happening but I don’t know how to do that. Just something else to think about. 
-
-I think something else that can be interesting is correlation too. This is something new we started learning but might be worth looking into.  I could also create a scatterplot to go with this. I am not sure if this would be a good method or not so I think this is something I would need more guidance on before deciding whether to include it.
-
-
-----------NOV_4-------------------------------------------------
-
-
-Try to have your data identified and loaded (if not, make substantial progress on doing that) this week. You should create a notebook called final_project.Rmd in the project folder of your class repository. Put all notes and code in that document, and do not spare the details. If you have the data, describe the source, providing links to it and any documentation you can find. If you can load it from the Web, do that. If not, save a copy of the data in your project folder. IMPORTANT NOTE: do not save a copy if it is more than 100MB in size. Instead, contact me first for assistance.
-
-
-```{r}
-library(tidyverse)
+monthly_cp |>
+  summarize(correlation = cor(month_number, crashes, method="pearson"))
 ```
 
 
-Load the data and examine it using the tidyverse and read_csv, describing it in your project notebook. 
+The correlation was about 0.24 which shows a weak positive relationship between time and the number of non-motorist crashes in College Park. This suggests that crashes have generally increased slightly over time but the relationship is not very strong. I thought this was interesting because although some of the highest crash counts occurred in 2025 and 2026 there was not a consistent increase from month to month. I do think the two-sample t-test is more useful for answering my original research question about whether crashes are more common during the school year than during the summer.
 
 
-```{r load-data}
-library(tidyverse)
-
-crashes_data <- read_csv("https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_2024_present.csv")
-
-glimpse(crashes_data)
-```
+## Story Pitch
 
 
-What does it contain and what time period does it cover? Which columns will be most important for your analysis? What's missing that you might need or want? What questions do you have about it or need help answering? Again, the more detail, the higher your grade.
+When I first started this project I wanted to find out whether non-motorist crashes in College Park were more common during the school year compared to the summer. I thought this was important because there are more people on campus and around College Park during the school year. Being a student myself I have noticed how busy the roads and sidewalks around campus become when students return to school. There are constantly people walking, biking, riding scooters and crossing busy intersections. My hypothesis was that the number of crashes would increase when more students were on campus. I also wanted to see if there were certain months when crashes were more common than others.
+
+To figure this out I looked at crash data from Prince George's County from January 2024 through September 2026. I narrowed down my data to non-motorist crashes in College Park and calculated the total number of crashes for each month. I found that there were about 3.55 crashes per month on average, with a median of three crashes.
+
+What stood out to me the most was that the three months with the highest number of crashes all occurred during the school year. April 2026 had nine crashes, while September and October 2025 each had eight crashes. I thought it was interesting that September and October 2025 had such high numbers because this was around the beginning of the fall semester. But I was surprised to find that May 2024 had zero recorded crashes and it is also a part of the school year. I would want to investigate this further to make sure there were no issues with the reporting of crashes that month.
+
+The most important part of my analysis was the two-sample t-test that my professor provided information for me to do. This test allowed me to compare the school year and summer months. My results showed that the average number of monthly crashes was higher during the school year and that the difference was statistically significant. This supported my hypothesis. I also calculated the correlation between time and the number of crashes and found a weak positive relationship of 0.24. I originally thought there might be a stronger increase in crashes over time, but my results did not show a strong relationship. I found the comparison between the school year and summer to be more interesting and useful for my story.
+
+After all of this, I would like to pitch a story about pedestrian and non-motorist safety in College Park and whether the return of university students contributes to an increase in crashes. I would want to investigate what the University of Maryland and the City of College Park are doing to protect people who walk, bike and ride scooters. I would also like to look more closely at the locations of these crashes to see if certain roads or intersections are more dangerous than others.
+
+For my reporting I would want to interview University of Maryland Police Department, College Park city officials, University of Maryland Department of Transportation Services, transportation safety experts and University of Maryland students.
+
+One of the biggest challenges with this story is that a higher number of crashes does not necessarily mean that College Park is more dangerous during the school year. There may simply be more people on the roads and sidewalks. Without knowing how many people are walking, biking or riding scooters, I cannot determine whether the actual risk of being involved in a crash increases. I also need to be careful because my dataset includes all non-motorist crashes, not just pedestrian crashes. Another thing is that the monthly crash counts are relatively small meaning that even a few additional crashes could create a large percentage increase.
+
+To figure out these problems I would try to get additional data from the university, the city and local police departments. I would look for pedestrian traffic data more detailed crash reports and information about the specific locations of crashes. This would help me better understand what might be contributing to the differences I found.
+
+I think this would be an important story because thousands of students rely on walking, biking and riding scooters to get around College Park. My goal would be to use my findings as a starting point for a larger investigation into non-motorist safety and whether more can be done to prevent crashes in the community.
 
 
-For my final project I am going to use crash data from Prince George's County that my professor provided. After looking over the dataset I saw that it has 52,929 rows and 20 columns and includes crash records beginning in January 2024. The file is labeled as containing data from 2024 to the present but I still need to check the latest month included to confirm the exact time period. Also the dataset has information about different types of crashes, where they occurred and how serious they were. There are also columns for crash severity, collision type, road name, county and whether a crash involved a non-motorist, motorcycle or large vehicle. There are also latitude and longitude coordinates, which I think could help me identify where crashes occurred.
-
-Also one thing I saw is that the dataset includes crashes from across Prince George's County and not just College Park. This means I will need to narrow down the data to focus on just the University of Maryland. I also saw that the dataset has a column called month which lists dates in a year-month format. I think this will be helpful because I want to compare crashes during different months of the year.
-
-Most important columns: 
-
-So there are a few columns that I think will be especially important for my project. First is the month column which might be the most important column because my main question is whether pedestrian crashes happen more frequently during the school year compared to the summer. I want to use this column to organize crashes by month and compare September through May with June through August. I could also look at whether certain months have more crashes than others.
-
-The next one is the non-motorist crash column. I think this is another important column because I want to focus on crashes involving pedestrians rather than just car accidents. The column uses "Yes" and "No" values which should allow me to identify crashes involving non-motorists. But I need to find out exactly what counts as a non-motorist. I also think I need to be careful about describing the results as pedestrian crashes because not every non-motorist crash necessarily involves someone walking.
-
-Also latitude and longitude will be important. These columns will help me figure out where crashes are happening. Since I want to focus on College Park and the University of Maryland I could potentially use these coordinates to identify crashes near campus. I also think it would be interesting to create a map showing where crashes are concentrated. This could help me determine whether certain areas around campus have more crashes than others.
-
-The roadname column is important too because it includes the names of roads where crashes occurred. I think this would be helpful because I could identify which roads around the University of Maryland have the most crashes. I could also compare crashes on different roads to see whether there are certain locations that might be more dangerous for pedestrians.
-
-I think the crash severity description will also be good. This column describes how serious a crash was. I think this could add another part to my story because I could look at not only how frequently crashes happen but also how serious they are.
-
-Also the collision impact description column is important because it describes the type of collision. So I am not sure how useful this will be for my main question but I think it could provide additional context about the types of crashes happening around College Park.
-
-Lastly I think the report number column will be good because it seems to have a unique report number for each crash. I think this could be helpful for checking whether there are duplicate records in the dataset. I would want to make sure I am not accidentally counting the same crash more than once.
-
-Missing Info:
-
-One thing I noticed is that there is no obvious column specifically identifying pedestrian crashes. There is a column for non-motorist crashes. I would like to know whether there is another dataset that separates pedestrians from bicyclists and scooter riders. 
-
-Another thing that could be helpful is a column showing whether a crash happened in College Park. Right now the dataset includes coordinates and road names but it does not look like there is a city column. This means I may need to use the coordinates to identify crashes within College Park which I am a little nervous about.
-
-Also I would like to have is information about the number of pedestrians in College Park during different times of the year. This might be a little bit ambitious but even if I find that more crashes happen during the school year that could simply be because there are more people walking around campus.
-
-I think having information about pedestrian traffic would also help me better understand whether the risk of a crash actually increases during the school year.
-
-I also need to consider that the dataset might only include crashes reported to the police. If smaller accidents are not reported they may not be included in the data.
-
-Questions I have:
-
-1. How can I narrow down the data to College Park? The dataset only covers all of Prince George's County and I am unsure of the best way to isolate crashes around the University of Maryland. 
-
-2. Does the non-motorist category include pedestrians, bicyclists and scooter riders? I think this is important to know because I want to make sure I am accurately describing the types of crashes I am analyzing.
-
-3. How should I define the school year compared to the summer? Right now I am thinking about using September through May for the school year and June through August for the summer. But I know that the school year is much longer than the summer so I would need to compare average monthly crashes rather than just total crashes but that seems like a lot.
-
-4. Would it be possible to create a map showing where crashes happen most frequently? I think a map would make my final project more interesting because readers could see which roads or areas around campus have the most crashes. Or if there are any other graphics that might be interesting to us.
-
-5. How should I work with incomplete data from 2026? 
-
-My plan:
-
-So I think this dataset offers a lot of possibilities for my final project. As of now I think my main goal is to determine whether crashes involving pedestrians or other non-motorists are more common around the University of Maryland during the school year compared to the summer. I want to start by narrowing the data to College Park and identifying non-motorist crashes. I think the biggest challenge will be making sure I am using the correct data to answer my question especially when it comes to identifying pedestrian crashes and determining which crashes happened near campus.
-
-
-
-Updated CSV with city and zip code added as columns:
-
-
-```{r load-data}
-crashes_data <- read_csv("https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_geocoded.csv")
-glimpse(crashes_data)
-```
-
-
-## Notes
+## Sources
 
 Data link: https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_2024_present.csv 
-
 Updated link: https://raw.githubusercontent.com/dwillis/jour405/refs/heads/main/data/pg_crashes_geocoded.csv 
+Helpful notes from professor: https://gist.github.com/dwillis/4fe5fbeb37fa03738366bc1899dc01a2 
 
-
-For my project I am planning to focus specifically on pedestrian safety in College Park, particularly around the University of Maryland campus.
-
-My original hypothesis is that pedestrian crashes in College Park are more common during the school year, when more students are on campus, compared to the summer months when fewer students are around.
-
-I think this would be interesting to investigate because College Park has a lot of students walking, biking and using scooters to get around campus. There are also several busy roads surrounding the university.
-
-I want to use this data to determine whether there are certain months when pedestrian crashes happen more frequently and whether there are particular locations where crashes are more common.
-
-Before beginning my analysis, I need to understand what information is included in the dataset, how crashes are recorded and whether the data allows me to identify pedestrian-related crashes specifically.
-
-
-
-Add, commit and push your notebook and any files you've added, and submit the GitHub URL to your final_project.Rmd notebook in ELMS.
