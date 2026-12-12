@@ -29,7 +29,7 @@ library(knitr)
 ```
 
 
-These packages provide the functions I need for my analysis. If either package fails to load, I will need to install it before continuing.
+These packages provide the functions I need for my analysis.
 
 
 ## Loading the Data
